@@ -1,0 +1,238 @@
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
+local VIM = game:GetService("VirtualInputManager")
+local SG = game:GetService("StarterGui")
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local autoStealActive = false
+
+-- 1. UI SETUP
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SilentHub_Final_Fixed"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true 
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Loading Screen (Blackout)
+local LoadingFrame = Instance.new("Frame")
+LoadingFrame.Size = UDim2.new(1, 0, 1, 0)
+LoadingFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+LoadingFrame.BorderSizePixel = 0
+LoadingFrame.ZIndex = 999
+LoadingFrame.Parent = ScreenGui
+
+-- Loading Elements
+local LoadingTitle = Instance.new("TextLabel")
+LoadingTitle.Size = UDim2.new(1, 0, 0, 100)
+LoadingTitle.Position = UDim2.new(0, 0, 0.45, -50)
+LoadingTitle.BackgroundTransparency = 1
+LoadingTitle.Text = "SILENT HUB"
+LoadingTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+LoadingTitle.TextSize = 65
+LoadingTitle.Font = Enum.Font.SpecialElite
+LoadingTitle.TextTransparency = 1
+LoadingTitle.ZIndex = 1000
+LoadingTitle.Parent = LoadingFrame
+
+local SubText = Instance.new("TextLabel")
+SubText.Size = UDim2.new(1, 0, 0, 30)
+SubText.Position = UDim2.new(0, 0, 0.45, 40)
+SubText.BackgroundTransparency = 1
+SubText.Text = "Always Silent And Undetected."
+SubText.TextColor3 = Color3.fromRGB(200, 200, 200)
+SubText.TextSize = 18
+SubText.Font = Enum.Font.SourceSansItalic
+SubText.TextTransparency = 1
+SubText.ZIndex = 1000
+SubText.Parent = LoadingFrame
+
+local BarBack = Instance.new("Frame")
+BarBack.Size = UDim2.new(0, 300, 0, 4)
+BarBack.Position = UDim2.new(0.5, -150, 0.45, 80)
+BarBack.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+BarBack.BackgroundTransparency = 1
+BarBack.ZIndex = 1000
+BarBack.Parent = LoadingFrame
+
+local BarFill = Instance.new("Frame")
+BarFill.Size = UDim2.new(0, 0, 1, 0)
+BarFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+BarFill.BorderSizePixel = 0
+BarFill.ZIndex = 1001
+BarFill.Parent = BarBack
+
+-- SOUND SETUP (Start at 15s, Volume 0.15)
+local LoadingSound = Instance.new("Sound")
+LoadingSound.SoundId = "rbxassetid://124351210496892"
+LoadingSound.Volume = 0 
+LoadingSound.TimePosition = 15 -- Starts the song 15 seconds in
+LoadingSound.Parent = LoadingFrame
+
+-- 2. MAIN HUB
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 240, 0, 110)
+MainFrame.Position = UDim2.new(0.5, -120, 0.4, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+-- 3. STARTUP SEQUENCE
+task.spawn(function()
+    if not LoadingSound.IsLoaded then LoadingSound.Loaded:Wait() end
+    LoadingSound:Play()
+    
+    TweenService:Create(LoadingTitle, TweenInfo.new(1.5), {TextTransparency = 0}):Play()
+    TweenService:Create(SubText, TweenInfo.new(1.5), {TextTransparency = 0}):Play()
+    TweenService:Create(BarBack, TweenInfo.new(1.5), {BackgroundTransparency = 0}):Play()
+    
+    -- Fade Volume to 0.15
+    TweenService:Create(LoadingSound, TweenInfo.new(1.5), {Volume = 0.15}):Play()
+    
+    local fill = TweenService:Create(BarFill, TweenInfo.new(5), {Size = UDim2.new(1, 0, 1, 0)})
+    fill:Play()
+    fill.Completed:Wait()
+    
+    TweenService:Create(LoadingTitle, TweenInfo.new(1), {TextTransparency = 1}):Play()
+    TweenService:Create(SubText, TweenInfo.new(1), {TextTransparency = 1}):Play()
+    TweenService:Create(BarBack, TweenInfo.new(1), {BackgroundTransparency = 1}):Play()
+    TweenService:Create(BarFill, TweenInfo.new(1), {BackgroundTransparency = 1}):Play()
+    
+    -- Fade Volume out
+    TweenService:Create(LoadingSound, TweenInfo.new(1), {Volume = 0}):Play()
+    
+    local bgFade = TweenService:Create(LoadingFrame, TweenInfo.new(1), {BackgroundTransparency = 1})
+    bgFade:Play()
+    bgFade.Completed:Wait()
+    
+    LoadingFrame:Destroy()
+    MainFrame.Visible = true
+end)
+
+-- 4. HUB CONTENT
+local HubTitle = Instance.new("TextLabel")
+HubTitle.Size = UDim2.new(1, 0, 0, 50)
+HubTitle.BackgroundTransparency = 1
+HubTitle.Text = "SILENT HUB"
+HubTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+HubTitle.TextSize = 24
+HubTitle.Font = Enum.Font.SpecialElite
+HubTitle.Parent = MainFrame
+
+local TPBtn = Instance.new("TextButton")
+TPBtn.Size = UDim2.new(0.9, 0, 0, 40)
+TPBtn.Position = UDim2.new(0.05, 0, 0.55, 0)
+TPBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+TPBtn.Text = "FLASH & BLOCK"
+TPBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+TPBtn.Font = Enum.Font.FredokaOne
+TPBtn.TextSize = 18
+TPBtn.Parent = MainFrame
+Instance.new("UICorner", TPBtn).CornerRadius = UDim.new(0, 8)
+
+-- 5. FLASH & BLOCK LOGIC
+TPBtn.MouseButton1Click:Connect(function()
+    local char = player.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    local humanoid = char:WaitForChild("Humanoid")
+    local root = char.HumanoidRootPart
+
+    camera.CameraType = Enum.CameraType.Scriptable
+    camera.CFrame = CFrame.new(-342.018, -2.532, 77.531, 0.970, 0.057, -0.235, 0.000, 0.971, 0.237, 0.242, -0.230, 0.943)
+    task.wait(0.05)
+    camera.CameraType = Enum.CameraType.Custom
+
+    local carpet = player.Backpack:FindFirstChild("Flying Carpet") or char:FindFirstChild("Flying Carpet")
+    if carpet then humanoid:EquipTool(carpet) end
+    
+    root.CFrame = CFrame.new(-340.78, -7.00, 65.33)
+
+    task.spawn(function()
+        autoStealActive = true
+        task.wait(3)
+        autoStealActive = false
+    end)
+
+    task.wait(0.2)
+    
+    local flash = player.Backpack:FindFirstChild("Flash Teleport") or char:FindFirstChild("Flash Teleport")
+    if flash then
+        humanoid:EquipTool(flash)
+        task.wait(0.05)
+        flash:Activate()
+    end
+
+    local closest, dist = nil, math.huge
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local d = (root.Position - p.Character.HumanoidRootPart.Position).Magnitude
+            if d < dist then dist = d closest = p end
+        end
+    end
+    
+    if closest then
+        SG:SetCore("PromptBlockPlayer", closest)
+        task.wait(0.04) 
+        local vSize = camera.ViewportSize
+        VIM:SendMouseButtonEvent(vSize.X/2 + 55, vSize.Y/2 + 55, 0, true, game, 1)
+        task.wait(0.01)
+        VIM:SendMouseButtonEvent(vSize.X/2 + 55, vSize.Y/2 + 55, 0, false, game, 1)
+    end
+end)
+
+ProximityPromptService.PromptShown:Connect(function(prompt)
+    if autoStealActive and prompt.Parent and prompt.Parent.Name == "PromptAttachment" then
+        fireproximityprompt(prompt)
+    end
+end)
+
+-- 6. "STAND HERE" BOX
+local function CreateStandHereBox()
+    local pos = Vector3.new(-347.35, -7.30, 99.63)
+    
+    local Box = Instance.new("Part")
+    Box.Name = "StandHereBox"
+    Box.Size = Vector3.new(5, 7, 5)
+    Box.Position = pos
+    Box.Anchored = true
+    Box.CanCollide = false
+    Box.CanQuery = false 
+    Box.Transparency = 0.6
+    Box.Color = Color3.fromRGB(0, 255, 255)
+    Box.Material = Enum.Material.ForceField
+    Box.Parent = workspace
+
+    local BG = Instance.new("BillboardGui")
+    BG.Size = UDim2.new(0, 200, 0, 50)
+    BG.Adornee = Box
+    BG.AlwaysOnTop = true
+    BG.StudsOffset = Vector3.new(0, 5, 0)
+    BG.Parent = Box
+
+    local Text = Instance.new("TextLabel")
+    Text.Size = UDim2.new(1, 0, 1, 0)
+    Text.BackgroundTransparency = 1
+    Text.Text = "STAND HERE"
+    Text.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Text.TextStrokeTransparency = 0
+    Text.TextSize = 25
+    Text.Font = Enum.Font.FredokaOne
+    Text.Parent = BG
+    
+    task.spawn(function()
+        while Box.Parent do
+            TweenService:Create(Box, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency = 0.3}):Play()
+            task.wait(1)
+            TweenService:Create(Box, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Transparency = 0.8}):Play()
+            task.wait(1)
+        end
+    end)
+end
+
+CreateStandHereBox()
